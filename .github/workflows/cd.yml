@@ -37,27 +37,28 @@ jobs:
                 sub: claims.sub,
                 aud: claims.aud
               }, null, 2));
-                  
+
         - uses: aws-actions/configure-aws-credentials@v4
           with:
             role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-            aws-region: us-east-2
+            aws-region: us-east-1
+
 
         - name: Build app
           run: |
             npm install
             npm run build
-            
+
         - name: Create infrastructure
-          run: | 
-            terraform -chdir=terraform init\
-              -backend-config="bucket=${{ vars.TS_STATE_BUCKET }}" \
+          run: |
+            terraform -chdir=terraform init \
+              -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
               -backend-config="key=${{ github.ref_name }}/terraform.tfstate"
-            terraform -chdir=terraform apply -auto-approve -input-false
+            terraform -chdir=terraform apply -auto-approve -input=false
 
         - name: Upload app
           run: |
             cd terraform
             aws s3 sync "../$BUILD_DIR" "s3://$(terraform output -raw bucket)" --delete
-            aws cloudfront create-invalidation --distribution-id "$(terraform output -raw distribution_id)" --path "/*"
+            aws cloudfront create-invalidation --distribution-id "$(terraform output -raw distribution_id)" --paths "/*"
             terraform output -raw url
