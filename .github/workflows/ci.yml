@@ -1,15 +1,16 @@
 name: CI Pipeline
 on: pull_request
 
+
 jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
       - name: Only devel can merge into stage
-        if: github.base_ref == 'stage' && github.head_ref !='devel'
+        if: github.base_ref == 'stage' && github.head_ref != 'devel'
         run: exit 1
-      - name: Only feature and bugfix branches can merge into devel
-        if: github.base_ref == 'devel'&& !startWith(github.head_ref, 'feature/') && !startWith(github.head_ref, 'bugfix/')
+      - name: Only feature or bugfix can merge into devel
+        if: github.base_ref == 'devel' && !startsWith(github.head_ref, 'feature/') && !startsWith(github.head_ref, 'bugfix/')
         run: exit 1
       - name: Check out code
         uses: actions/checkout@v4
@@ -22,9 +23,12 @@ jobs:
       - name: Run linter
         if: always()
         run: npm run lint
+      - name: Run formatter
+        if: always()
+        run: npm run prettier
       - name: Run tests
         if: always()
         run: CI=true npm run test
-      - name: Build Project
+      - name: Build project
         if: always()
         run: npm run build
