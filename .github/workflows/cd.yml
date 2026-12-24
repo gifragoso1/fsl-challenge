@@ -1,0 +1,49 @@
+name: CD
+on: 
+  push:
+    branches: [devel, stage]
+
+permissions:
+    id-token: write
+    contents: read
+
+concurrency: deploy-${{github.ref_name}}
+
+env:
+    BUILD_DIR: build
+    TF_VAR_environment: ${{github.ref_name}}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+        - uses: actions/checkout@v4
+        - uses: actions/setup-node@v4
+          with:
+            node-version: 14
+        - uses: hashicorp/setup-terraform@v3
+          with:
+            terraform_wrapper: false
+        - uses: aws-actions/configure-aws-credentials@v4
+          with:
+            role-to-assume: ${{vars.AWS_ROLE_ARN}}
+            aws-region: us-east-2
+
+        - name: Build app
+          run: |
+            npm install
+            npm run build
+            
+        - name: Create infrastructure
+          run: | 
+            terraform -chdir=terraform init\
+              -backend-config="bucket=${{vars.TS_STATE_BUCKET}}" \
+              -backend-config="key=${{github.ref_name}}/terraform.tfstate"
+            terraform -chdir=terraform apply -auto-approve -input-false
+
+        - name: Upload app
+          run: |
+            cd terraform
+            aws s3 sync "../$BUILD_DIR" "s3://$(terraform output -raw bucket)" --delete
+            aws cloudfront create-invalidation --distribution-id "$(terraform output -raw distribution_id)" --path "/*"
+            terraform output -raw url
