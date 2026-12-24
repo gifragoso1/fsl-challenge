@@ -1,18 +1,19 @@
 # In this file put all the logic to crete the proper infraestructure
 terraform {
-    required_version = ">= 1.17"
-    required_providers {
-        aws = {
-            source  = "hashicorp/aws"
-            version = "~> 5.0"
-        }
+  required_version = ">= 1.17" 
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws" 
+      version = "~> 5.0"      
     }
-    
-    backend "s3" {
-        region = "us-east-2"
-        use_lockfile = true            # Add the provideres according to the challenges
-    }
+  }
+  
+  backend "s3" {
+    region       = "us-east-2"
+    use_lockfile = true      
+  }
 }
+
 
 provider "aws" {
     region = "us-east-2"
