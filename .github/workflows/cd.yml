@@ -24,6 +24,20 @@ jobs:
         - uses: hashicorp/setup-terraform@v3
           with:
             terraform_wrapper: false
+
+        - name: Check OIDC identity
+          uses: actions/github-script@v7
+          with:
+            script: |
+              const token = await core.getIDToken('sts.amazonaws.com');
+              const claims = JSON.parse(
+                Buffer.from(token.split('.')[1], 'base64url').toString('utf8')
+              );
+              core.info(JSON.stringify({
+                sub: claims.sub,
+                aud: claims.aud
+              }, null, 2));
+                  
         - uses: aws-actions/configure-aws-credentials@v4
           with:
             role-to-assume: ${{ vars.AWS_ROLE_ARN }}
