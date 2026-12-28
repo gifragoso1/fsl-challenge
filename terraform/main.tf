@@ -26,9 +26,12 @@ variable "environment" {
 
 data "aws_availability_zones" "me" {}
 
+data "aws_caller_identity" "current" {}
+
 locals {
-    name = "gifragoso-${var.environment}-${aws_availability_zones.me.account_id}"
+  name = "gifragoso-${var.environment}-${data.aws_caller_identity.current.account_id}"
 }
+
 
 resource "aws_s3_bucket" "app" {
     bucket = "${local.name}-app"
@@ -41,7 +44,7 @@ resource "aws_s3_bucket" "logs" {
 }
 
 resource "aws_s3_bucket_ownership_controls" "logs" {
-    bucket = aws_s3_bucket.log.id
+    bucket = aws_s3_bucket.logs.id
     rule {
         object_ownership = "BucketOwnerPreferred"
     }
@@ -62,7 +65,7 @@ resource "aws_cloudfront_distribution" "app" {
     origin {
         domain_name = aws_s3_bucket.app.bucket_regional_domain_name  
         origin_id = "app"
-        origin_access_control_id = aws_s3_bucket_ownership_controls.app.id
+        origin_access_control_id = aws_cloudfront_origin_access_control.app.id
     }
 
     default_cache_behavior {
